@@ -78,7 +78,8 @@ var defaultOrigins = new[]
     "https://www.manidepartmentstore.com",
     "https://manidepartmentstore.in",
     "https://www.manidepartmentstore.in",
-    "https://manidepartmentstore.vercel.app"
+    "https://manidepartmentstore.vercel.app",
+    "https://mani-department-store-billing-1.onrender.com"
 };
 var allowedOrigins = defaultOrigins.Concat(configuredOrigins).Distinct().ToArray();
 
