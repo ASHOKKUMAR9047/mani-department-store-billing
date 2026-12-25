@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Auth Redirect</title>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+    const user = params.get('user');
+    const shopName = params.get('shopName');
+    const shopId = params.get('shopId');
+    const lang = params.get('lang');
+    const redirect = params.get('redirect') || '/';
+
+    if (token) localStorage.setItem('shopsmart_token', token);
+    if (user) localStorage.setItem('shopsmart_user', user);
+    if (shopName) localStorage.setItem('shopsmart_shop_name', shopName);
+    if (shopId) localStorage.setItem('shopsmart_shop_id', shopId);
+    if (lang) localStorage.setItem('shopsmart_lang', lang);
+
+    window.location.href = redirect;
+  </script>
+</head>
+<body style="font-family:sans-serif;padding:40px;text-align:center;">
+  Logging in to ShopSmart...
+</body>
+</html>
+
