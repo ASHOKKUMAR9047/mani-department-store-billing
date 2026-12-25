@@ -35,6 +35,9 @@ public class ShopService : IShopService
 
     public async Task<ShopDto?> GetCurrentShopAsync()
     {
+        if (_currentShop.IsSuperAdmin)
+            return null;
+
         if (!_currentShop.ShopId.HasValue)
             throw new UnauthorizedAccessException("Shop context is missing.");
 

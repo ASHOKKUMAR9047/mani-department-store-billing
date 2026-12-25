@@ -150,18 +150,21 @@ public class DashboardService : IDashboardService
             query = query.Where(i => i.Sale!.ShopId == shopId);
         }
 
-        var top = await query
+        var grouped = await query
             .GroupBy(i => new { i.ProductId, ProductName = i.Product != null ? i.Product.ProductName : "Unknown" })
-            .Select(g => new TopProductDto(
+            .Select(g => new
+            {
                 g.Key.ProductId,
                 g.Key.ProductName,
-                g.Sum(x => x.Quantity),
-                g.Sum(x => x.TotalAmount)
-            ))
+                QuantitySold = g.Sum(x => x.Quantity),
+                TotalRevenue = g.Sum(x => x.TotalAmount)
+            })
             .OrderByDescending(x => x.QuantitySold)
             .Take(limit)
             .ToListAsync();
 
-        return top;
+        return grouped
+            .Select(x => new TopProductDto(x.ProductId, x.ProductName, x.QuantitySold, x.TotalRevenue))
+            .ToList();
     }
 }
