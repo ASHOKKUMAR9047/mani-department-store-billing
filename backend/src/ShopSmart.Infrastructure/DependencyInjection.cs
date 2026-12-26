@@ -35,8 +35,22 @@ public static class DependencyInjection
             }
             else
             {
-                // Project-isolated SQLite file fallback
-                var dbPath = configuration["Database:SqlitePath"] ?? Path.Combine(AppContext.BaseDirectory, "shopsmart.db");
+                // Persistent local SQLite file (AppData on Windows/macOS, not inside install folder)
+                var defaultDataDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "ShopSmart",
+                    "Data");
+                var dbPath = configuration["Database:SqlitePath"];
+                if (string.IsNullOrWhiteSpace(dbPath))
+                {
+                    Directory.CreateDirectory(defaultDataDir);
+                    dbPath = Path.Combine(defaultDataDir, "shopsmart.db");
+                }
+                else
+                {
+                    var dir = Path.GetDirectoryName(dbPath);
+                    if (!string.IsNullOrWhiteSpace(dir)) Directory.CreateDirectory(dir);
+                }
                 options.UseSqlite($"Data Source={dbPath}");
             }
         });

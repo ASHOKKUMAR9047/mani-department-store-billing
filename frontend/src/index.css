@@ -26,5 +26,10 @@
     border: none;
     box-shadow: none;
   }
+  body[data-paper-width="58mm"] #printable-receipt {
+    width: 58mm;
+    padding: 6px;
+    font-size: 11px;
+  }
 }
 

@@ -10,6 +10,7 @@ using ShopSmart.Application.Interfaces;
 using ShopSmart.Application.Services;
 using ShopSmart.Infrastructure;
 using ShopSmart.Infrastructure.Data;
+using ShopSmart.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,6 +39,8 @@ builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<IShopService, ShopService>();
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<ISupplierService, SupplierService>();
+builder.Services.AddScoped<IBackupService, BackupService>();
+builder.Services.AddHostedService<DailyAutoBackupHostedService>();
 
 // Register Infrastructure (EF Core DbContext with Neon PostgreSQL / SQLite fallback)
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -87,7 +90,13 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins(allowedOrigins)
+        policy.SetIsOriginAllowed(origin =>
+                string.IsNullOrEmpty(origin) ||
+                origin == "null" ||
+                origin.StartsWith("file://", StringComparison.OrdinalIgnoreCase) ||
+                origin.StartsWith("http://localhost", StringComparison.OrdinalIgnoreCase) ||
+                origin.StartsWith("http://127.0.0.1", StringComparison.OrdinalIgnoreCase) ||
+                allowedOrigins.Contains(origin, StringComparer.OrdinalIgnoreCase))
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -139,8 +148,10 @@ using (var scope = app.Services.CreateScope())
         var db = scope.ServiceProvider.GetRequiredService<ShopSmartDbContext>();
         await db.Database.EnsureCreatedAsync();
 
-        // Idempotent schema migration for new ERP tables and columns
-        await db.Database.ExecuteSqlRawAsync(@"
+        // Idempotent PostgreSQL schema migration (only runs when connected to Npgsql/PostgreSQL; SQLite uses EnsureCreatedAsync)
+        if (db.Database.IsNpgsql())
+        {
+            await db.Database.ExecuteSqlRawAsync(@"
             CREATE TABLE IF NOT EXISTS ""Customers"" (
                 ""Id"" uuid NOT NULL PRIMARY KEY,
                 ""ShopId"" uuid NOT NULL REFERENCES ""Shops""(""Id"") ON DELETE RESTRICT,
@@ -217,6 +228,7 @@ using (var scope = app.Services.CreateScope())
             ALTER TABLE ""Purchases"" ADD COLUMN IF NOT EXISTS ""BalanceDue"" numeric(18,2) NOT NULL DEFAULT 0.00;
             ALTER TABLE ""Purchases"" ADD COLUMN IF NOT EXISTS ""DueDate"" timestamp with time zone NULL;
         ");
+        }
 
         await DataSeeder.SeedAsync(db);
         logger.LogInformation("Database verified and initial seed data applied successfully.");

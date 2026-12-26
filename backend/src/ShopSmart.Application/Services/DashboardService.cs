@@ -119,9 +119,7 @@ public class DashboardService : IDashboardService
             query = query.Where(p => p.ShopId == shopId);
         }
 
-        return await query
-            .OrderBy(p => p.CurrentStock)
-            .Take(limit)
+        var items = await query
             .Select(p => new CurrentStockDto(
                 p.Id,
                 p.ProductName,
@@ -135,6 +133,11 @@ public class DashboardService : IDashboardService
                 p.PurchasePrice
             ))
             .ToListAsync();
+
+        return items
+            .OrderBy(p => p.CurrentStock)
+            .Take(limit)
+            .ToList();
     }
 
     public async Task<List<TopProductDto>> GetTopSellingProductsAsync(int limit = 5)
@@ -159,11 +162,11 @@ public class DashboardService : IDashboardService
                 QuantitySold = g.Sum(x => x.Quantity),
                 TotalRevenue = g.Sum(x => x.TotalAmount)
             })
-            .OrderByDescending(x => x.QuantitySold)
-            .Take(limit)
             .ToListAsync();
 
         return grouped
+            .OrderByDescending(x => x.QuantitySold)
+            .Take(limit)
             .Select(x => new TopProductDto(x.ProductId, x.ProductName, x.QuantitySold, x.TotalRevenue))
             .ToList();
     }

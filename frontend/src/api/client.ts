@@ -1,4 +1,12 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const getBaseUrl = () => {
+  if (typeof window !== 'undefined') {
+    const desktopUrl = (window as unknown as { shopsmartDesktop?: { apiBaseUrl?: string } }).shopsmartDesktop?.apiBaseUrl;
+    if (desktopUrl) return desktopUrl;
+  }
+  return import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+};
+
+const BASE_URL = getBaseUrl();
 
 export async function apiRequest<T>(
   endpoint: string,
